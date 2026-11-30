@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>마켓 보드 · 코스피 공포·탐욕 지수와 시장 지표</title>
+<meta name="description" content="공개 데이터로 매일 계산하는 코스피 공포·탐욕 지수, 업종 히트맵, 시장 폭, 금리·환율·VIX, 주요 일정">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e5e8ec;--line2:#eef0f3;--text:#191f28;--sub:#4e5968;--muted:#8b95a1;--up:#e42939;--down:#3182f6;--accent:#0f9d76;--chip:#f2f4f6;--shadow:0 1px 2px rgba(0,0,0,.04),0 2px 8px rgba(0,0,0,.04)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.3px}.logo span{color:var(--accent)}
+nav{display:flex;gap:2px;flex-wrap:wrap}nav a{text-decoration:none;color:var(--sub);padding:6px 10px;border-radius:8px;font-size:13.5px}nav a:hover{background:var(--chip);color:var(--text)}
+.asof{margin-left:auto;font-size:12.5px;color:var(--muted)}.asof b{color:var(--text);font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:20px 20px 60px}
+.grid{display:grid;gap:14px}.g-idx{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.g2{grid-template-columns:1fr 1fr}.g-fg{grid-template-columns:340px 1fr}
+@media(max-width:900px){.g2,.g-fg{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow)}
+.card h2{font-size:17px;margin:0 0 4px;letter-spacing:-.3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .r{margin-left:auto}
+.desc{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+section{margin-top:26px;scroll-margin-top:124px}
+.sec-title{font-size:20px;font-weight:800;margin:0 0 12px;letter-spacing:-.4px}
+.big{font-size:26px;font-weight:800;letter-spacing:-.5px}.mid{font-size:20px;font-weight:700}
+.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}.sub{color:var(--sub)}.small{font-size:12.5px}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line2);font-size:13px}.kv:first-of-type{border-top:0}
+.tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--sub);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{color:var(--muted);font-weight:500;text-align:right;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12.5px}
+td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+th:first-child,td:first-child,.tl{text-align:left}
+tr:hover td{background:#fafbfc}
+.seg{display:inline-flex;background:var(--chip);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font:inherit;font-size:13px;color:var(--sub);cursor:pointer}
+.seg button.on{background:#fff;color:var(--text);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bar{height:8px;background:var(--line2);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;border-radius:6px}
+svg.chart{width:100%;height:auto;display:block}
+.ax{font-size:11px;fill:var(--muted)}.gl{stroke:var(--line2)}
+.legend{font-size:12px;color:var(--sub);margin-top:4px}.legend span{margin-right:12px}
+.tm{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#fff}
+.tm .t{position:absolute;border:2px solid #fff;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer;color:#fff;padding:2px;line-height:1.25}
+.tm .t:hover{filter:brightness(1.08)}.tm .t .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ev{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line2)}.ev:first-child{border-top:0}
+.dday{min-width:54px;text-align:center;font-weight:800;font-size:13px;padding:4px 0;border-radius:8px;background:#e8f7f1;color:var(--accent)}
+.dday.soon{background:#fff3e0;color:#e8710a}.dday.past{background:var(--chip);color:var(--muted)}
+.warn{background:#fff8e6;border:1px solid #ffe2a8;color:#8a5a00;border-radius:12px;padding:10px 14px;font-size:13px;margin-top:12px}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:12.5px;line-height:1.8}
+.loading{padding:60px;text-align:center;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.tv-tape{background:#fff;border-bottom:1px solid var(--line);min-height:46px}
+.tvbox{position:relative}.tvbox .tradingview-widget-copyright{font-size:11.5px;color:var(--muted);text-align:right;padding:4px 6px}.tvbox .tradingview-widget-copyright a{color:var(--muted)}
+.tv-main{height:500px}.tv-mini{height:230px}
+@media(max-width:640px){.tv-main{height:380px}}
+.card{min-width:0}.scroll{overflow-x:auto}
+@media(max-width:640px){.hide-m{display:none}main{padding:14px 12px 40px}.card{padding:16px}.big{font-size:23px}.hwrap{padding:10px 12px}nav a{padding:5px 7px}}
+</style>
+</head>
+<body>
+<header><div class="hwrap">
+  <div class="logo">마켓<span>보드</span></div>
+  <nav><a href="#live">실시간</a><a href="#fg">공포·탐욕</a><a href="#heat">업종</a><a href="#breadth">시장 폭</a><a href="#top">종목</a><a href="#macro">금리·환율</a><a href="#events">일정</a></nav>
+  <div class="asof" id="asof">불러오는 중…</div>
+</div><div class="tv-tape tvbox" id="tvTape"></div></header>
+<main id="main"><div class="loading">데이터를 불러오는 중…</div></main>
+<footer id="foot"></footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cls = v => v == null || v === 0 ? "" : v > 0 ? "up" : "down";
+const n0 = v => v == null ? "-" : Math.round(v).toLocaleString("ko-KR");
+const n2 = v => v == null ? "-" : v.toLocaleString("ko-KR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const pct = (v, d = 2) => v == null ? "-" : (v > 0 ? "+" : "") + v.toFixed(d) + "%";
+const jo = v => v == null ? "-" : v >= 1e12 ? (v / 1e12).toFixed(1) + "조" : Math.round(v / 1e8).toLocaleString("ko-KR") + "억";
+const WK = ["일", "월", "화", "수", "목", "금", "토"];
+const fgColor = v => v == null ? "#b0b8c1" : v < 25 ? "#1b64da" : v < 45 ? "#5b9cf6" : v < 56 ? "#8b95a1" : v < 76 ? "#f08a5d" : "#e42939";
+const fgLabel = v => v == null ? "" : v < 25 ? "극단적 공포" : v < 45 ? "공포" : v < 56 ? "중립" : v < 76 ? "탐욕" : "극단적 탐욕";
+function seg(el, cur, fn) { el.querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.v === cur); b.onclick = () => fn(b.dataset.v); }); }
+
+// ── 차트
+function spark(vals, w = 120, h = 34, col) {
+  vals = vals.filter(v => v != null); if (vals.length < 2) return "";
+  const hi = Math.max(...vals), lo = Math.min(...vals), sp = (hi - lo) || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - 3 - (v - lo) / sp * (h - 6)).toFixed(1)}`).join(" ");
+  col = col || (vals.at(-1) >= vals[0] ? "#e42939" : "#3182f6");
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+}
+function lineChart(series, {height = 240, unit = "", bands = null, yMin = null, yMax = null} = {}) {
+  const all = series.flatMap(s => s.points.map(p => p.y)).filter(v => v != null);
+  if (all.length < 2) return `<div class="muted small">데이터가 부족해요</div>`;
+  const W = 900, H = height, pl = 8, pr = 56, pt = 10, pb = 26;
+  let hi = yMax ?? Math.max(...all), lo = yMin ?? Math.min(...all); if (yMax == null || yMin == null) { const sp0 = (hi - lo) || 1; if (yMax == null) hi += sp0 * .08; if (yMin == null) lo -= sp0 * .08; }
+  const sp = hi - lo, n = series[0].points.length;
+  const x = i => pl + (W - pl - pr) * (n === 1 ? .5 : i / (n - 1)), y = v => pt + (hi - v) / sp * (H - pt - pb);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}">`;
+  if (bands) bands.forEach(b => { s += `<rect x="${pl}" y="${y(Math.min(hi, b[1]))}" width="${W - pl - pr}" height="${Math.max(0, y(Math.max(lo, b[0])) - y(Math.min(hi, b[1])))}" fill="${b[2]}" opacity=".09"/>`; });
+  for (let k = 0; k <= 4; k++) { const v = lo + sp * k / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="gl"/><text x="${W - pr + 8}" y="${y(v) + 4}" class="ax">${Math.abs(v) >= 1000 ? Math.round(v).toLocaleString("ko-KR") : v.toFixed(Math.abs(sp) < 5 ? 2 : 0)}${unit}</text>`; }
+  series.forEach(se => { let d = "", pen = false; se.points.forEach((p, i) => { if (p.y == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(p.y).toFixed(1); pen = true; }); s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.w || 2}" stroke-linejoin="round"/>`; });
+  const lab = series[0].points; for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 6))) s += `<text x="${x(i)}" y="${H - 6}" class="ax" text-anchor="${i === 0 ? "start" : "middle"}">${esc(lab[i].x.slice(2).replace(/-/g, "."))}</text>`;
+  s += `</svg>`;
+  if (series.length > 1 || series[0].name) s += `<div class="legend">${series.map(se => `<span style="color:${se.color}">● ${esc(se.name)}</span>`).join("")}</div>`;
+  return s;
+}
+function gauge(v, size = 280) {
+  const W = size, r = W / 2 - 18, cx = W / 2, cy = r + 14, H = cy + 78;
+  const pt = (a, rr = r) => [cx + rr * Math.cos(Math.PI * (1 - a)), cy - rr * Math.sin(Math.PI * (1 - a))];
+  const arc = (a0, a1, c) => { const [x0, y0] = pt(a0), [x1, y1] = pt(a1); return `<path d="M${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1}" stroke="${c}" stroke-width="18" fill="none"/>`; };
+  let s = `<svg width="100%" viewBox="0 0 ${W} ${H}" style="max-width:${W}px">`;
+  [[0, .25, "#1b64da"], [.25, .45, "#5b9cf6"], [.45, .56, "#c4cad1"], [.56, .76, "#f4a27c"], [.76, 1, "#e42939"]].forEach(([a, b, c]) => s += arc(a + .006, b - .006, c));
+  if (v != null) { const [x, y] = pt(v / 100, r - 22); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#191f28" stroke-width="4" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="8" fill="#191f28"/>`; }
+  s += `<text x="${cx}" y="${cy + 50}" text-anchor="middle" font-size="44" font-weight="800" fill="${fgColor(v)}">${v == null ? "-" : Math.round(v)}</text>`;
+  s += `<text x="${cx}" y="${cy + 74}" text-anchor="middle" font-size="17" font-weight="700" fill="#191f28">${esc(fgLabel(v))}</text>`;
+  return s + `</svg>`;
+}
+function squarify(items, x, y, w, h) {
+  const out = [], tot = items.reduce((a, b) => a + b.v, 0); if (!tot || w <= 0 || h <= 0) return out;
+  let rest = items.map(it => ({...it, a: it.v * w * h / tot}));
+  while (rest.length) {
+    const sh = Math.min(w, h); let row = [rest[0]], i = 1;
+    const worst = r => { const s = r.reduce((a, b) => a + b.a, 0), mx = Math.max(...r.map(z => z.a)), mn = Math.min(...r.map(z => z.a)); return Math.max(sh * sh * mx / (s * s), s * s / (sh * sh * mn)); };
+    while (i < rest.length && worst([...row, rest[i]]) <= worst(row)) { row.push(rest[i]); i++; }
+    const s = row.reduce((a, b) => a + b.a, 0);
+    if (w >= h) { const cw = s / h; let yy = y; row.forEach(r => { const rh = r.a / cw; out.push({...r, x, y: yy, w: cw, h: rh}); yy += rh; }); x += cw; w -= cw; }
+    else { const rh = s / w; let xx = x; row.forEach(r => { const rw = r.a / rh; out.push({...r, x: xx, y, w: rw, h: rh}); xx += rw; }); y += rh; h -= rh; }
+    rest = rest.slice(i);
+  }
+  return out;
+}
+function heatColor(c) {
+  if (c == null || Math.abs(c) < .05) return "#b0b8c1";
+  const t = Math.min(Math.abs(c) / 6, 1), m = (a, b) => Math.round(a + (b - a) * t);
+  return c > 0 ? `rgb(${m(245, 214)},${m(160, 32)},${m(166, 48)})` : `rgb(${m(150, 27)},${m(186, 100)},${m(245, 218)})`;
+}
+function treemap(items, H) {
+  const W = 1000, rects = squarify(items.filter(i => i.v > 0).sort((a, b) => b.v - a.v), 0, 0, W, H);
+  return `<div class="tm" style="height:${H}px">` + rects.map(r => {
+    const fs = Math.max(10, Math.min(24, Math.sqrt(r.w * r.h) / 7));
+    return `<div class="t" data-k="${esc(r.key)}" title="${esc(r.label)} ${pct(r.chg)}" style="left:${r.x / W * 100}%;top:${r.y}px;width:${r.w / W * 100}%;height:${r.h}px;background:${heatColor(r.chg)};font-size:${fs}px">
+      ${r.w > 50 && r.h > 24 ? `<div class="nm">${esc(r.label)}</div>` : ""}${r.w > 44 && r.h > 42 ? `<div style="font-size:${Math.max(10, fs * .8)}px">${pct(r.chg, 1)}</div>` : ""}${r.extra && r.h > 96 && r.w > 130 ? `<div style="font-size:11.5px;opacity:.9;margin-top:4px">${r.extra}</div>` : ""}</div>`;
+  }).join("") + `</div>`;
+}
+
+// ── TradingView 위젯 (실시간)
+const TV_DEFAULT = {tape: [{proName: "KRX:KOSPI", title: "코스피"}, {proName: "KRX:KOSDAQ", title: "코스닥"}, {proName: "FOREXCOM:SPXUSD", title: "S&P 500"}, {proName: "FOREXCOM:NSXUSD", title: "나스닥 100"}, {proName: "FX_IDC:USDKRW", title: "원/달러"}],
+  mainChart: "KRX:KOSPI", minis: [{symbol: "KRX:KOSPI", title: "코스피"}, {symbol: "KRX:KOSDAQ", title: "코스닥"}, {symbol: "FOREXCOM:NSXUSD", title: "나스닥 100"}, {symbol: "FX_IDC:USDKRW", title: "원/달러"}]};
+function tvWidget(el, file, config) {
+  if (!el) return;
+  const box = document.createElement("div"); box.className = "tradingview-widget-container"; box.style.height = "100%";
+  const w = document.createElement("div"); w.className = "tradingview-widget-container__widget"; w.style.height = file === "ticker-tape" ? "auto" : "calc(100% - 24px)";
+  const cp = document.createElement("div"); cp.className = "tradingview-widget-copyright";
+  cp.innerHTML = `<a href="https://kr.tradingview.com/" rel="noopener nofollow" target="_blank">TradingView</a> 제공 시세`;
+  const sc = document.createElement("script"); sc.type = "text/javascript"; sc.async = true;
+  sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-" + file + ".js";
+  sc.text = JSON.stringify(config);
+  box.append(w, cp, sc); el.innerHTML = ""; el.appendChild(box);
+}
+function mountTV(cfg) {
+  cfg = Object.assign({}, TV_DEFAULT, cfg || {});
+  tvWidget($("#tvTape"), "ticker-tape", {symbols: cfg.tape, showSymbolLogo: false, isTransparent: true, displayMode: "adaptive", colorTheme: "light", locale: "kr"});
+  tvWidget($("#tvMain"), "advanced-chart", {autosize: true, symbol: cfg.mainChart, interval: "D", timezone: "Asia/Seoul", theme: "light", style: "1", locale: "kr",
+    allow_symbol_change: true, calendar: false, hide_volume: false, support_host: "https://www.tradingview.com"});
+  const M = $("#tvMinis"); if (!M) return;
+  M.innerHTML = cfg.minis.map((m, i) => `<div class="card" style="padding:8px"><div class="tvbox tv-mini" id="tvMini${i}"></div></div>`).join("");
+  cfg.minis.forEach((m, i) => tvWidget($("#tvMini" + i), "mini-symbol-overview", {symbol: m.symbol, width: "100%", height: "100%", locale: "kr", dateRange: "1D", colorTheme: "light", isTransparent: true, autosize: true, largeChartUrl: "", noTimeScale: false}));
+}
+
+// ── 화면
+let D = null, heatView = "all", topView = "value";
+async function load() {
+  try {
+    const r = await fetch("data/latest.json?v=" + Date.now());
+    if (!r.ok) throw new Error("데이터 파일이 아직 없어요 (" + r.status + ")");
+    D = await r.json(); render();
+  } catch (e) { $("#main").innerHTML = `<div class="card"><h2>데이터를 불러오지 못했어요</h2><p class="desc">${esc(e.message)} — 자동 갱신이 한 번 이상 끝나야 화면이 채워져요.</p></div>`; }
+}
+function render() {
+  const ad = new Date(D.asOf + "T00:00:00");
+  $("#asof").innerHTML = `<b>${ad.getMonth() + 1}월 ${ad.getDate()}일(${WK[ad.getDay()]}) 마감</b> 기준 · ${esc(D.builtAt)} 갱신`;
+  const F = D.fearGreed;
+  $("#main").innerHTML = `
+  <div class="grid g-idx">${D.indices.map(idxCard).join("")}${D.macro.filter(m => m.name !== "국고채 3년").slice(0, 2).map(macroMini).join("")}</div>
+  <section id="live"><div class="sec-title">실시간 시세 <span class="tag">TradingView 제공</span></div>
+    <div class="card" style="padding:8px"><div class="tvbox tv-main" id="tvMain"></div></div>
+    <div class="grid g-idx" style="margin-top:14px" id="tvMinis"></div>
+    <p class="desc" style="margin-top:8px">실시간 시세·차트는 TradingView 위젯이에요. 거래소 사정에 따라 몇 분 지연되거나 일부 종목이 보이지 않을 수 있어요. 차트 왼쪽 위에서 다른 종목으로 바꿔 볼 수 있어요. 이 아래 지표들은 전 거래일 마감 기준이에요.</p>
+  </section>
+  <section id="fg"><div class="sec-title">공포·탐욕 지수</div>
+    <div class="grid g-fg">
+      <div class="card" style="text-align:center">${gauge(F.score)}
+        <div class="chips" style="justify-content:center;margin-top:8px">${[["어제", F.prev1], ["1주 전", F.prev5], ["1달 전", F.prev20]].map(([k, v]) => `<span class="tag">${k} <b style="color:${fgColor(v)}">${v == null ? "-" : Math.round(v)}</b> ${fgLabel(v)}</span>`).join("")}</div>
+        <p class="desc" style="margin-top:12px">0~24 극단적 공포 · 25~44 공포 · 45~55 중립 · 56~75 탐욕 · 76~100 극단적 탐욕</p></div>
+      <div class="card"><h2>구성 지표 <span class="tag">${F.components.length}개</span></h2>
+        <p class="desc">각 지표의 오늘 값이 최근 1년 중 어디쯤인지 0~100 점으로 바꾼 뒤 평균을 냈어요.</p>
+        <div class="scroll"><table><tr><th class="tl">지표</th><th class="tl hide-m">설명</th><th>현재 값</th><th class="hide-m" style="width:120px"></th><th>점수</th></tr>
+        ${F.components.map(c => `<tr><td class="tl"><b>${esc(c.name)}</b></td><td class="tl muted small hide-m" style="white-space:normal">${esc(c.desc)}</td><td>${c.value == null ? "-" : (["momentum", "breadth", "strength", "safe", "fx"].includes(c.key) && c.value > 0 ? "+" : "") + c.value.toFixed(c.unit === "" ? 1 : 2) + c.unit}</td><td class="hide-m"><div class="bar"><i style="width:${c.score || 0}%;background:${fgColor(c.score)}"></i></div></td><td style="color:${fgColor(c.score)}"><b>${c.score == null ? "-" : Math.round(c.score)}</b> <span class="small">${esc(c.label)}</span></td></tr>`).join("")}</table></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h2>지수 추이 <span class="r seg" id="fgSeg"><button data-v="60">3개월</button><button data-v="120">6개월</button><button data-v="250">1년</button></span></h2><div id="fgChart"></div></div>
+  </section>
+  <section id="heat"><div class="sec-title">업종 히트맵</div>
+    <div class="card"><h2><span id="heatTitle">업종 한눈에</span><span class="r seg" id="heatSeg"><button data-v="all">전체 업종</button>${D.sectors.map(s => `<button data-v="${esc(s.name)}">${esc(s.name)}</button>`).join("")}</span></h2>
+      <p class="desc">블록 크기 = 시가총액 · 색 = 등락률 (빨강 상승, 파랑 하락, ±6% 이상은 같은 색) · 업종 블록을 누르면 종목이 보여요</p><div id="heatBody"></div></div>
+  </section>
+  <section id="breadth"><div class="sec-title">시장 폭</div>
+    <div class="grid g2">
+      <div class="card"><h2>오늘 오른 종목 vs 내린 종목</h2><p class="desc">코스피·코스닥 전 종목 기준</p>${breadthToday()}</div>
+      <div class="card"><h2>상승 종목 비율 추이 <span class="tag">60거래일</span></h2><p class="desc">50% 위면 오른 종목이 더 많은 날이에요</p>${lineChart([{name: "", color: "#0f9d76", points: D.breadth.history.map(b => ({x: b.date, y: b.n ? b.up / b.n * 100 : null}))}], {height: 200, unit: "%", bands: [[50, 100, "#e42939"], [0, 50, "#3182f6"]], yMin: 0, yMax: 100})}</div>
+    </div>
+  </section>
+  <section id="top"><div class="sec-title">종목 순위</div>
+    <div class="card"><h2><span class="seg" id="topSeg"><button data-v="value">거래대금</button><button data-v="gainers">상승률</button><button data-v="losers">하락률</button><button data-v="cap">시가총액</button><button data-v="newHigh">6개월 고점 근처</button></span></h2><div id="topBody" style="overflow-x:auto"></div></div>
+  </section>
+  <section id="macro"><div class="sec-title">금리 · 환율 · VIX</div>
+    <div class="grid g-idx">${D.macro.map(macroCard).join("") || `<div class="card muted">금리·환율 데이터가 없어요</div>`}</div>
+  </section>
+  <section id="events"><div class="sec-title">주요 일정</div>
+    <div class="card">${D.events.map(evRow).join("") || `<div class="muted">다가오는 일정이 없어요</div>`}<p class="desc" style="margin-top:10px">한국 시간 기준 · FOMC 결정은 미국 서머타임 기간엔 새벽 3시, 그 외엔 새벽 4시 · 선물·옵션 만기는 매달 둘째 목요일 (휴장일 조정 미반영)</p></div>
+  </section>
+  ${D.warnings && D.warnings.length ? `<div class="warn">이번 갱신에서 일부 데이터를 받지 못했어요: ${D.warnings.map(esc).join(" · ")}</div>` : ""}`;
+  seg($("#fgSeg"), "250", drawFg); drawFg("250");
+  drawHeat(); drawTop();
+  try { mountTV(D.widgets); } catch (e) { console.warn("위젯을 붙이지 못했어요", e); }
+  $("#foot").innerHTML = `<b>데이터 출처</b> · 실시간 시세·차트: TradingView 위젯 · 일별 종목·지수 시세: 공공데이터포털 금융위원회 주식시세정보·지수시세정보 · 금리·환율: 한국은행 경제통계시스템(ECOS) · VIX: 미국 세인트루이스 연준 FRED<br>
+    공포·탐욕 지수는 이 사이트가 자체 계산한 참고 지표로, CNN 등 다른 기관의 지수와 다릅니다. 시세는 실시간이 아니며 전 거래일 마감 기준입니다.<br>
+    이 사이트는 투자 권유나 매매 추천을 하지 않습니다. 모든 투자 판단과 책임은 본인에게 있습니다.`;
+}
+function idxCard(x) {
+  const sp = x.spark.map(p => p.c);
+  return `<div class="card"><div class="sub small" style="font-weight:600">${esc(x.name)}</div>
+    <div class="row" style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px"><div><div class="big">${n2(x.close)}</div><div class="${cls(x.chg)}" style="font-weight:700">${x.diff != null ? (x.diff > 0 ? "▲" : x.diff < 0 ? "▼" : "") + " " + n2(Math.abs(x.diff)) : ""} (${pct(x.chg)})</div></div>${spark(sp)}</div>
+    <div style="margin-top:10px">
+      <div class="kv"><span class="muted">20일선 / 60일선</span><span>${x.ma20 ? (x.close >= x.ma20 ? '<b class="up">위</b>' : '<b class="down">아래</b>') : "-"} / ${x.ma60 ? (x.close >= x.ma60 ? '<b class="up">위</b>' : '<b class="down">아래</b>') : "-"}</span></div>
+      <div class="kv"><span class="muted">RSI(14)</span><span style="color:${x.rsi >= 70 ? "var(--up)" : x.rsi <= 30 ? "var(--down)" : "inherit"}">${x.rsi ?? "-"}${x.rsi >= 70 ? " 과열" : x.rsi <= 30 ? " 과매도" : ""}</span></div>
+      <div class="kv"><span class="muted">최근 고점 대비</span><span class="${cls(x.fromHigh)}">${pct(x.fromHigh, 1)}</span></div>
+      <div class="kv"><span class="muted">거래대금</span><span>${jo(x.value)}${x.valueRatio ? ` <span class="muted small">(20일 평균의 ${Math.round(x.valueRatio * 100)}%)</span>` : ""}</span></div>
+    </div></div>`;
+}
+function macroMini(m) {
+  return `<div class="card"><div class="sub small" style="font-weight:600">${esc(m.name)}</div><div style="display:flex;align-items:flex-end;justify-content:space-between"><div><div class="big">${m.unit === "%" ? m.v.toFixed(3) + "%" : n2(m.v)}</div><div class="${cls(m.chg1)} small" style="font-weight:700">전일 대비 ${m.chg1 == null ? "-" : (m.chg1 > 0 ? "+" : "") + m.chg1.toFixed(m.unit === "%" ? 3 : 2)}</div></div>${spark(m.spark.map(p => p.v))}</div><div class="muted small" style="margin-top:8px">${esc(m.date)} 기준</div></div>`;
+}
+function macroCard(m) {
+  const pts = m.spark.map(p => ({x: p.d, y: p.v}));
+  return `<div class="card"><h2>${esc(m.name)}</h2><div class="mid">${m.unit === "%" ? m.v.toFixed(3) + "%" : n2(m.v)}</div>
+    <div class="small"><span class="${cls(m.chg1)}">전일 ${m.chg1 == null ? "-" : (m.chg1 > 0 ? "+" : "") + m.chg1}</span> · <span class="${cls(m.chg20)}">20일 ${m.chg20 == null ? "-" : (m.chg20 > 0 ? "+" : "") + m.chg20}</span> · <span class="muted">${esc(m.date)}</span></div>
+    ${lineChart([{name: "", color: "#4e5968", points: pts}], {height: 150})}</div>`;
+}
+function drawFg(v) {
+  seg($("#fgSeg"), v, drawFg);
+  const h = D.fearGreed.history.slice(-Number(v)), k0 = (h.find(x => x.kospi) || {}).kospi;
+  const chart = lineChart([{name: "공포·탐욕 지수 (왼쪽 0~100)", color: "#f08a5d", w: 2.4, points: h.map(x => ({x: x.date, y: x.v}))}], {height: 230, yMin: 0, yMax: 100, bands: [[0, 25, "#1b64da"], [76, 100, "#e42939"]]});
+  const k = lineChart([{name: "코스피", color: "#4e5968", points: h.map(x => ({x: x.date, y: x.kospi}))}], {height: 150});
+  $("#fgChart").innerHTML = chart + `<div class="muted small" style="margin:10px 0 2px">같은 기간 코스피</div>` + k;
+}
+function drawHeat() {
+  seg($("#heatSeg"), heatView, v => { heatView = v; drawHeat(); });
+  const B = $("#heatBody");
+  if (heatView === "all") {
+    $("#heatTitle").textContent = "업종 한눈에";
+    B.innerHTML = treemap(D.sectors.map(s => ({key: s.name, label: s.name, chg: s.chg, v: s.cap, extra: s.tiles.slice(0, 3).map(t => `${esc(t.name)} ${pct(t.chg, 1)}`).join("<br>")})), 460)
+      + `<div class="scroll"><table style="margin-top:14px"><tr><th class="tl">업종</th><th>등락률(시총 가중)</th><th>상승</th><th>하락</th><th class="tl hide-m">대표 종목</th></tr>${[...D.sectors].filter(s => s.chg != null).sort((a, b) => b.chg - a.chg).map(s => `<tr style="cursor:pointer" data-s="${esc(s.name)}"><td class="tl"><b>${esc(s.name)}</b></td><td class="${cls(s.chg)}"><b>${pct(s.chg)}</b></td><td class="up">${s.up}</td><td class="down">${s.down}</td><td class="tl small hide-m" style="white-space:normal">${s.tiles.slice(0, 3).map(t => `${esc(t.name)} <span class="${cls(t.chg)}">${pct(t.chg, 1)}</span>`).join(" · ")}</td></tr>`).join("")}</table></div>`;
+    B.querySelectorAll(".t").forEach(t => t.onclick = () => { heatView = t.dataset.k; drawHeat(); });
+    B.querySelectorAll("tr[data-s]").forEach(t => t.onclick = () => { heatView = t.dataset.s; drawHeat(); });
+  } else {
+    const s = D.sectors.find(x => x.name === heatView); if (!s) { heatView = "all"; return drawHeat(); }
+    $("#heatTitle").innerHTML = `${esc(s.name)} <span class="${cls(s.chg)}" style="font-size:15px">${pct(s.chg)}</span>`;
+    B.innerHTML = treemap(s.tiles.map(t => ({key: t.code, label: t.name, chg: t.chg, v: t.cap})), 420)
+      + `<table style="margin-top:14px"><tr><th class="tl">종목</th><th>종가</th><th>등락률</th><th>시가총액</th><th>거래대금</th></tr>${s.tiles.map(t => `<tr><td class="tl"><b>${esc(t.name)}</b> <span class="muted small">${t.code}</span></td><td>${n0(t.close)}</td><td class="${cls(t.chg)}"><b>${pct(t.chg)}</b></td><td>${jo(t.cap)}</td><td>${jo(t.value)}</td></tr>`).join("")}</table>`;
+  }
+}
+function breadthToday() {
+  const t = D.breadth.today, row = (name, b) => { const up = b.n ? b.up / b.n * 100 : 0, dn = b.n ? b.down / b.n * 100 : 0;
+    return `<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><b>${name}</b><span><span class="up">상승 ${n0(b.up)}</span> · <span class="down">하락 ${n0(b.down)}</span> <span class="muted">/ ${n0(b.n)}</span></span></div>
+      <div style="display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line2)"><i style="width:${up}%;background:var(--up)"></i><i style="width:${100 - up - dn}%;background:#c4cad1"></i><i style="width:${dn}%;background:var(--down)"></i></div></div>`; };
+  const st = D.strengthToday || {};
+  return row("전체", t) + row("코스피", D.breadth.byMarket.KOSPI) + row("코스닥", D.breadth.byMarket.KOSDAQ)
+    + `<div class="kv" style="margin-top:6px"><span class="muted">6개월 고점 근처 / 저점 근처 종목</span><span><b class="up">${n0(st.nearHigh)}</b> / <b class="down">${n0(st.nearLow)}</b></span></div>`
+    + `<div class="kv"><span class="muted">거래대금 (코스피 / 코스닥)</span><span>${jo(D.marketValue.KOSPI)} / ${jo(D.marketValue.KOSDAQ)}</span></div>`;
+}
+function drawTop() {
+  seg($("#topSeg"), topView, v => { topView = v; drawTop(); });
+  const rows = D.top[topView] || [];
+  $("#topBody").innerHTML = `<table><tr><th class="tl" style="width:40px">#</th><th class="tl">종목</th><th>종가</th><th>등락률</th><th class="hide-m">거래대금</th><th class="hide-m">시가총액</th></tr>${rows.map((r, i) => `<tr><td class="tl muted">${i + 1}</td><td class="tl"><b>${esc(r.name)}</b> <span class="tag">${r.mkt === "KOSPI" ? "코스피" : "코스닥"}</span></td><td>${n0(r.close)}</td><td class="${cls(r.chg)}"><b>${pct(r.chg)}</b></td><td class="hide-m">${jo(r.value)}</td><td class="hide-m">${jo(r.cap)}</td></tr>`).join("") || `<tr><td colspan=6 class="muted">해당 종목이 없어요</td></tr>`}</table>
+    <p class="desc" style="margin-top:8px">${topView === "gainers" || topView === "losers" ? "거래대금 10억 원 이상 종목만 · " : ""}${topView === "newHigh" ? "최근 120거래일 최고가의 3% 안에서 마감한 종목 · " : ""}전 거래일 마감 기준</p>`;
+}
+function evRow(e) {
+  const d = new Date(e.date + "T00:00:00"), c = e.dday < 0 ? "past" : e.dday <= 2 ? "soon" : "";
+  return `<div class="ev"><div class="dday ${c}">${e.dday < 0 ? "지남" : e.dday === 0 ? "오늘" : "D-" + e.dday}</div><div style="min-width:96px" class="sub">${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})${e.time ? " " + esc(e.time) : ""}</div><div><span class="tag">${esc(e.cat)}</span> ${esc(e.title)}</div></div>`;
+}
+load();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+ "tape": [
+  {"proName": "KRX:KOSPI", "title": "코스피"},
+  {"proName": "KRX:KOSDAQ", "title": "코스닥"},
+  {"proName": "KRX:KOSPI200", "title": "코스피200"},
+  {"proName": "FOREXCOM:SPXUSD", "title": "S&P 500"},
+  {"proName": "FOREXCOM:NSXUSD", "title": "나스닥 100"},
+  {"proName": "FX_IDC:USDKRW", "title": "원/달러"},
+  {"proName": "TVC:VIX", "title": "VIX"},
+  {"proName": "TVC:US10Y", "title": "미 국채 10년"},
+  {"proName": "TVC:GOLD", "title": "금"},
+  {"proName": "TVC:USOIL", "title": "WTI 유가"}
+ ],
+ "mainChart": "KRX:KOSPI",
+ "minis": [
+  {"symbol": "KRX:KOSPI", "title": "코스피"},
+  {"symbol": "KRX:KOSDAQ", "title": "코스닥"},
+  {"symbol": "FOREXCOM:NSXUSD", "title": "나스닥 100"},
+  {"symbol": "FX_IDC:USDKRW", "title": "원/달러"}
+ ]
+}
