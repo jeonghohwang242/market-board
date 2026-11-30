@@ -31,6 +31,8 @@ LOOKBACK_DAYS = 300        # 종목 시세를 모아 둘 거래일 수 (시장 �
 MOCK = os.environ.get("MOCK") == "1"
 
 DATA_GO_KR_KEY = os.environ.get("DATA_GO_KR_KEY", "").strip()
+if "%" in DATA_GO_KR_KEY:  # Encoding 형태(%2B 등)로 넣었어도 원래 키로 되돌려서 쓴다
+    DATA_GO_KR_KEY = urllib.parse.unquote(DATA_GO_KR_KEY)
 ECOS_KEY = os.environ.get("ECOS_KEY", "").strip()
 FRED_KEY = os.environ.get("FRED_KEY", "").strip()
 
@@ -79,15 +81,34 @@ class ApiError(Exception):
     pass
 
 
+def _hint(code, body):
+    b = body or ""
+    if "NOT_REGISTERED" in b or code == 401:
+        return " → 키가 아직 활성화되지 않았거나(발급 후 1~2시간) Decoding 키가 아니에요."
+    if "PERMISSION_DENIED" in b:
+        return " → 이 API를 활용신청하지 않았어요. 공공데이터포털에서 활용신청 현황을 확인해 주세요."
+    if "BLACKLIST" in b:
+        return " → 이 서버 IP가 차단됐어요."
+    if "EXCEEDS" in b:
+        return " → 하루 호출 한도를 넘었어요. 내일 다시 실행하면 이어서 받아요."
+    if code == 403:
+        return (" → 거부됨. ① 해당 API 활용신청·키 활성화 여부, ② 해외 서버(GitHub) 접속 차단 여부를 확인해야 해요."
+                " 안내서 '문제 해결'의 브라우저 확인 방법을 해 보세요.")
+    return ""
+
+
 def http_json(url, params=None, tries=4, timeout=60):
     full = url + ("?" + urllib.parse.urlencode(params) if params else "")
+    host = urllib.parse.urlparse(url).netloc
     last = None
     for i in range(tries):
         try:
-            req = urllib.request.Request(full, headers={"Accept": "application/json", "User-Agent": "market-board/1.0"})
+            req = urllib.request.Request(full, headers={
+                "Accept": "application/json, text/xml;q=0.9, */*;q=0.8",
+                "User-Agent": "Mozilla/5.0 (compatible; market-board/1.0; +https://github.com)"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 body = r.read().decode("utf-8", "replace")
-            if "PER_SECOND" in body or "LIMITED_NUMBER_OF_SERVICE_REQUESTS_PER_SECOND" in body:
+            if "PER_SECOND" in body:
                 time.sleep(2 + 2 * i)  # 초당 호출 한도 → 잠시 쉬고 다시
                 last = "초당 호출 한도 초과"
                 continue
@@ -102,20 +123,26 @@ def http_json(url, params=None, tries=4, timeout=60):
                     if a >= 0 and b > a:
                         msg = body[a + len(tag) + 2:b]
                         break
-                hint = ""
-                if "NOT_REGISTERED" in msg:
-                    hint = " → 키가 아직 활성화되지 않았거나 Decoding 키가 아니에요. 1~2시간 뒤 다시 실행하거나 키를 확인해 주세요."
-                elif "BLACKLIST_IP" in msg:
-                    hint = " → GitHub 서버 IP가 막혔어요. 안내서의 '문제 해결'을 봐 주세요."
-                elif "EXCEEDS" in msg:
-                    hint = " → 하루 호출 한도를 넘었어요. 내일 다시 실행하면 이어서 받아요."
-                raise ApiError("공공데이터포털 응답 오류: %s%s" % (msg[:200], hint))
+                raise ApiError("%s 응답 오류: %s%s" % (host, msg[:200].strip(), _hint(200, msg)))
         except ApiError:
             raise
+        except urllib.error.HTTPError as e:
+            try:
+                body = e.read().decode("utf-8", "replace")[:300]
+            except Exception:
+                body = ""
+            for k in (DATA_GO_KR_KEY, ECOS_KEY, FRED_KEY):  # 혹시 키가 응답에 섞여 나오면 가린다
+                if k:
+                    body = body.replace(k, "***")
+            if e.code in (429, 500, 502, 503, 504) and i < tries - 1:
+                time.sleep(3 * (i + 1))
+                last = "HTTP %d" % e.code
+                continue
+            raise ApiError("%s 에서 HTTP %d %s — 응답: %s%s" % (host, e.code, e.reason, body.strip() or "(내용 없음)", _hint(e.code, body)))
         except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
             last = e
             time.sleep(2 * (i + 1))
-    raise ApiError("연결 실패: %s" % last)
+    raise ApiError("%s 연결 실패: %s" % (host, last))
 
 
 # ─────────────────────────────────────────────
@@ -610,6 +637,23 @@ def main():
             warn("ECOS_KEY 가 없어서 금리·환율 지표를 건너뛰어요")
         if not FRED_KEY:
             warn("FRED_KEY 가 없어서 VIX 를 건너뛰어요")
+        log("연결 확인 중 (각 API 한 번씩)")
+        checks = [("공공데이터포털 주식시세", lambda: gov_items(STOCK_URL, {"likeSrtnCd": "005930", "beginBasDt": ymd(now_kst() - timedelta(days=10))})),
+                  ("공공데이터포털 지수시세", lambda: gov_items(INDEX_URL, {"idxNm": "코스피", "beginBasDt": ymd(now_kst() - timedelta(days=10))}))]
+        if ECOS_KEY:
+            checks.append(("한국은행 ECOS", lambda: ecos_series("731Y001", "0000001", 15)))
+        if FRED_KEY:
+            checks.append(("FRED", lambda: fred_series("VIXCLS", 15)))
+        bad = []
+        for name, fn in checks:
+            try:
+                n = len(fn())
+                log("  ✔ %s: 정상 (%d건)" % (name, n))
+            except ApiError as e:
+                log("  ✘ %s: %s" % (name, e))
+                bad.append(name)
+        if any(b.startswith("공공데이터포털") for b in bad):
+            raise ApiError("공공데이터포털 연결이 안 돼서 멈춰요. 위 ✘ 줄의 이유를 확인해 주세요.")
         log("코스피·코스닥 지수 받는 중")
         kospi, kosdaq = index_history("코스피"), index_history("코스닥")
         if not kospi:
