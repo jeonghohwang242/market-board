@@ -26,6 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
 OUT = os.path.join(HERE, "docs", "data")
 CONF = os.path.join(HERE, "config")
+ROOT = HERE
+sys.path.insert(0, HERE)
+import insights  # noqa: E402  (같은 폴더의 분석 모듈)
 KST = timezone(timedelta(hours=9))
 LOOKBACK_DAYS = 300        # 종목 시세를 모아 둘 거래일 수 (시장 폭·주가 강도 계산용)
 MOCK = os.environ.get("MOCK") == "1"
@@ -375,6 +378,8 @@ def r2(v, k=2):
 # 본 계산
 # ─────────────────────────────────────────────
 def build(days, prices, kospi, kosdaq, fx, b3, b10, vix):
+    kospi_full, kosdaq_full = kospi, kosdaq
+    kospi, kosdaq = kospi[-560:], kosdaq[-560:]  # 카드·공포탐욕은 최근 2년 남짓만
     latest = days[-1]
     today = prices[latest]
     prev = prices[days[-2]] if len(days) > 1 else {}
@@ -557,6 +562,14 @@ def build(days, prices, kospi, kosdaq, fx, b3, b10, vix):
             out["widgets"] = json.load(f)
     except (OSError, ValueError):
         warn("config/widgets.json 을 읽지 못해서 실시간 위젯은 기본 종목으로 보여요")
+    # ── 분석 (국면·전략 성적표·업종 순환·주도주·시장 노트)
+    try:
+        b10_now = next((x for x in reversed(breadth10) if x is not None), None)
+        out.update(insights.analyze(days, prices, kospi_full, kosdaq_full, sectors, b10_now, sser[-1] if sser else None, ROOT))
+    except Exception as e:  # 분석이 실패해도 기본 화면은 나오게
+        import traceback
+        traceback.print_exc()
+        warn("분석 계산 실패: %r" % (e,))
     return out
 
 
@@ -648,6 +661,16 @@ def mock_data():
                       round(lvl[c] * 1.01), round(lvl[c] * 0.99), rnd.uniform(1e8, 3e12) if c in names else rnd.uniform(1e7, 2e11), cap[c] * lvl[c] / base[c]]
         prices[dd] = day
         mk.append({"date": iso(dd), "c": round(k, 2), "h": k * 1.01, "l": k * 0.99, "chg": round(m * 100, 2), "value": rnd.uniform(1.5e13, 3.5e13)})
+    # 국면 통계용으로 지수는 더 긴 과거를 붙인다 (가짜)
+    pre, kk, dd = [], mk[0]["c"], date.fromisoformat(mk[0]["date"])
+    for i in range(1300):
+        dd -= timedelta(days=1)
+        while dd.weekday() >= 5:
+            dd -= timedelta(days=1)
+        r_ = 0.0004 + 0.012 * math.sin(i / 90) * 0.1 + rnd.gauss(0, 0.011)
+        kk /= 1 + r_
+        pre.append({"date": dd.isoformat(), "c": round(kk, 2), "h": kk * 1.01, "l": kk * 0.99, "chg": round(r_ * 100, 2), "value": rnd.uniform(1e13, 2e13)})
+    mk = pre[::-1] + mk
     kq = [{"date": r["date"], "c": round(r["c"] / 5.5, 2), "h": 0, "l": 0, "chg": r["chg"] * 1.2, "value": r["value"] / 2} for r in mk]
     fx = [{"date": r["date"], "v": round(1380 + 40 * math.sin(i / 30) + rnd.gauss(0, 3), 1)} for i, r in enumerate(mk)]
     b3 = [{"date": r["date"], "v": round(3.0 + 0.3 * math.sin(i / 50), 3)} for i, r in enumerate(mk)]
@@ -688,7 +711,7 @@ def main():
         if any(b.startswith("공공데이터포털") for b in bad):
             raise ApiError("공공데이터포털 연결이 안 돼서 멈춰요. 위 ✘ 줄의 이유를 확인해 주세요.")
         log("코스피·코스닥 지수 받는 중")
-        kospi, kosdaq = index_history("코스피"), index_history("코스닥")
+        kospi, kosdaq = index_history("코스피", 2600), index_history("코스닥", 2600)
         if not kospi:
             raise ApiError("코스피 지수를 받지 못했어요. 지수시세정보 API 활용신청을 확인해 주세요.")
         log("코스피 %d일, 코스닥 %d일" % (len(kospi), len(kosdaq)))
