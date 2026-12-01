@@ -144,8 +144,10 @@ function treemap(items, H) {
 }
 
 // ── TradingView 위젯 (실시간)
-const TV_DEFAULT = {tape: [{proName: "KRX:KOSPI", title: "코스피"}, {proName: "KRX:KOSDAQ", title: "코스닥"}, {proName: "FOREXCOM:SPXUSD", title: "S&P 500"}, {proName: "FOREXCOM:NSXUSD", title: "나스닥 100"}, {proName: "FX_IDC:USDKRW", title: "원/달러"}],
-  mainChart: "KRX:KOSPI", minis: [{symbol: "KRX:KOSPI", title: "코스피"}, {symbol: "KRX:KOSDAQ", title: "코스닥"}, {symbol: "FOREXCOM:NSXUSD", title: "나스닥 100"}, {symbol: "FX_IDC:USDKRW", title: "원/달러"}]};
+const TV_DEFAULT = {tape: [{proName: "AMEX:EWY", title: "한국 ETF(EWY)"}, {proName: "FOREXCOM:SPXUSD", title: "S&P 500"}, {proName: "FOREXCOM:NSXUSD", title: "나스닥 100"}, {proName: "FX_IDC:USDKRW", title: "원/달러"}],
+  mainChart: "AMEX:EWY", minis: [{symbol: "AMEX:EWY", title: "한국 ETF(EWY)"}, {symbol: "NASDAQ:SOXX", title: "美 반도체"}, {symbol: "FOREXCOM:NSXUSD", title: "나스닥 100"}, {symbol: "FX_IDC:USDKRW", title: "원/달러"}]};
+const KR_LIVE = [["코스피", "https://m.stock.naver.com/domestic/index/KOSPI/total"], ["코스닥", "https://m.stock.naver.com/domestic/index/KOSDAQ/total"],
+  ["코스피200 선물", "https://m.stock.naver.com/domestic/index/FUT/total"], ["야간선물", "https://yasun.gg/kospi200"]];
 function tvWidget(el, file, config) {
   if (!el) return;
   const box = document.createElement("div"); box.className = "tradingview-widget-container"; box.style.height = "100%";
@@ -183,9 +185,11 @@ function render() {
   $("#main").innerHTML = `
   <div class="grid g-idx">${D.indices.map(idxCard).join("")}${D.macro.filter(m => m.name !== "국고채 3년").slice(0, 2).map(macroMini).join("")}</div>
   <section id="live"><div class="sec-title">실시간 시세 <span class="tag">TradingView 제공</span></div>
+    <div class="card" style="padding:12px 16px;margin-bottom:12px"><b>국내 지수 실시간</b> <span class="muted small">거래소 정책상 이 사이트에 직접 띄울 수 없어 바로가기로 연결해요</span>
+      <div class="chips" style="margin-top:8px">${KR_LIVE.map(([n, u]) => `<a class="tag" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("")}</div></div>
     <div class="card" style="padding:8px"><div class="tvbox tv-main" id="tvMain"></div></div>
     <div class="grid g-idx" style="margin-top:14px" id="tvMinis"></div>
-    <p class="desc" style="margin-top:8px">실시간 시세·차트는 TradingView 위젯이에요. 거래소 사정에 따라 몇 분 지연되거나 일부 종목이 보이지 않을 수 있어요. 차트 왼쪽 위에서 다른 종목으로 바꿔 볼 수 있어요. 이 아래 지표들은 전 거래일 마감 기준이에요.</p>
+    <p class="desc" style="margin-top:8px">실시간 시세·차트는 TradingView 위젯이에요. 미국 종목은 약 15분 지연이에요. EWY는 미국에 상장된 한국 주식 ETF라 한국 장이 닫힌 밤에도 한국 증시 분위기를 보여줘요. 차트 왼쪽 위에서 다른 종목으로 바꿔 볼 수 있어요. 이 아래 지표들은 전 거래일 마감 기준이에요.</p>
   </section>
   <section id="fg"><div class="sec-title">공포·탐욕 지수</div>
     <div class="grid g-fg">
