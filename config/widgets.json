@@ -1,20 +1,19 @@
 {
+ "_설명": "TradingView 위젯은 한국거래소(KRX) 종목과 VIX·미 국채 같은 일부 지표를 외부 사이트에 보여주지 않아요(빨간 느낌표). 여기에는 위젯에서 보이는 종목만 넣어요.",
  "tape": [
-  {"proName": "KRX:KOSPI", "title": "코스피"},
-  {"proName": "KRX:KOSDAQ", "title": "코스닥"},
-  {"proName": "KRX:KOSPI200", "title": "코스피200"},
+  {"proName": "AMEX:EWY", "title": "한국 ETF(EWY)"},
   {"proName": "FOREXCOM:SPXUSD", "title": "S&P 500"},
   {"proName": "FOREXCOM:NSXUSD", "title": "나스닥 100"},
+  {"proName": "NASDAQ:SOXX", "title": "美 반도체(SOXX)"},
   {"proName": "FX_IDC:USDKRW", "title": "원/달러"},
-  {"proName": "TVC:VIX", "title": "VIX"},
-  {"proName": "TVC:US10Y", "title": "미 국채 10년"},
+  {"proName": "FX_IDC:USDJPY", "title": "엔/달러"},
   {"proName": "TVC:GOLD", "title": "금"},
   {"proName": "TVC:USOIL", "title": "WTI 유가"}
  ],
- "mainChart": "KRX:KOSPI",
+ "mainChart": "AMEX:EWY",
  "minis": [
-  {"symbol": "KRX:KOSPI", "title": "코스피"},
-  {"symbol": "KRX:KOSDAQ", "title": "코스닥"},
+  {"symbol": "AMEX:EWY", "title": "한국 ETF(EWY)"},
+  {"symbol": "NASDAQ:SOXX", "title": "美 반도체"},
   {"symbol": "FOREXCOM:NSXUSD", "title": "나스닥 100"},
   {"symbol": "FX_IDC:USDKRW", "title": "원/달러"}
  ]
