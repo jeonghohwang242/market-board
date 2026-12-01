@@ -36,8 +36,21 @@ if "%" in DATA_GO_KR_KEY:  # Encoding 형태(%2B 등)로 넣었어도 원래 키
 ECOS_KEY = os.environ.get("ECOS_KEY", "").strip()
 FRED_KEY = os.environ.get("FRED_KEY", "").strip()
 
-STOCK_URL = "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo"
-INDEX_URL = "https://apis.data.go.kr/1160100/service/GetMarketIndexInfoService/getStockMarketIndex"
+# 공공데이터포털 주소: 최근 발급 키는 V2 주소에만 등록돼요. V2 → 옛 주소 순으로 시도하고, 되는 주소를 계속 써요.
+# (직접 지정하려면 환경변수 STOCK_URL, INDEX_URL 에 활용신청 상세의 End Point 를 넣으면 돼요)
+STOCK_URL = "stock"
+INDEX_URL = "index"
+GOV_CANDIDATES = {
+    "stock": [os.environ.get("STOCK_URL", "").strip(),
+              "https://apis.data.go.kr/1160100/GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2",
+              "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService_V2/getStockPriceInfo_V2",
+              "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo"],
+    "index": [os.environ.get("INDEX_URL", "").strip(),
+              "https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V2/getStockMarketIndex_V2",
+              "https://apis.data.go.kr/1160100/service/GetMarketIndexInfoService_V2/getStockMarketIndex_V2",
+              "https://apis.data.go.kr/1160100/service/GetMarketIndexInfoService/getStockMarketIndex"],
+}
+GOV_RESOLVED = {}
 ECOS_URL = "https://ecos.bok.or.kr/api/StatisticSearch/{key}/json/kr/1/1000/{stat}/D/{start}/{end}/{item}"
 FRED_URL = "https://api.stlouisfed.org/fred/series/observations"
 
@@ -84,7 +97,7 @@ class ApiError(Exception):
 def _hint(code, body):
     b = body or ""
     if "NOT_REGISTERED" in b or code == 401:
-        return " → 키가 아직 활성화되지 않았거나(발급 후 1~2시간) Decoding 키가 아니에요."
+        return " → 이 주소에 키가 등록돼 있지 않아요(주소 버전 V2 불일치, 키 미활성화, 다른 API 신청 중 하나)."
     if "PERMISSION_DENIED" in b:
         return " → 이 API를 활용신청하지 않았어요. 공공데이터포털에서 활용신청 현황을 확인해 주세요."
     if "BLACKLIST" in b:
@@ -149,7 +162,27 @@ def http_json(url, params=None, tries=4, timeout=60):
 # 공공데이터포털 (금융위원회)
 # ─────────────────────────────────────────────
 def gov_items(url, params):
-    """페이지를 넘기며 items 를 모두 받는다"""
+    """페이지를 넘기며 items 를 모두 받는다. url 이 "stock"/"index" 면 되는 주소를 찾아서 쓴다"""
+    if url in GOV_CANDIDATES:
+        kind = url
+        if kind in GOV_RESOLVED:
+            return _gov_items(GOV_RESOLVED[kind], params)
+        errors = []
+        for cand in [c for c in GOV_CANDIDATES[kind] if c]:
+            try:
+                out = _gov_items(cand, params)
+                GOV_RESOLVED[kind] = cand
+                log("  · %s 주소 사용: %s" % (kind, cand.split("/1160100/")[-1]))
+                return out
+            except ApiError as e:
+                if "EXCEEDS" in str(e) or "한도" in str(e):
+                    raise
+                errors.append("[%s] %s" % (cand.split("/1160100/")[-1], e))
+        raise ApiError("모든 주소에서 실패했어요:\n      " + "\n      ".join(errors))
+    return _gov_items(url, params)
+
+
+def _gov_items(url, params):
     out, page = [], 1
     while True:
         p = dict(params, serviceKey=DATA_GO_KR_KEY, resultType="json", numOfRows=1000, pageNo=page)
