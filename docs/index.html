@@ -407,7 +407,7 @@ async function load() {
     D = await r.json();
   } catch (e) { $("#p-market").innerHTML = `<div class="card"><h2>데이터를 불러오지 못했어요</h2><p class="desc">${esc(e.message)} — 자동 갱신이 한 번 이상 끝나야 화면이 채워져요.</p></div>`; return; }
   const ad = new Date(D.asOf + "T00:00:00");
-  $("#asof").innerHTML = `<b>${ad.getMonth() + 1}월 ${ad.getDate()}일(${WK[ad.getDay()]}) 마감</b> 기준 · ${esc(D.builtAt)} 갱신`;
+  $("#asof").innerHTML = `<b>${ad.getMonth() + 1}월 ${ad.getDate()}일(${WK[ad.getDay()]}) 마감</b> 기준 · ${esc(D.builtAt)} 갱신 <span class="tipb" title="공공데이터포털이 전 거래일 시세를 다음 영업일 오후 1시 이후에 공개해서, 이 사이트도 그때(평일 13시~16시 30분마다 확인) 바뀌어요. 오늘 장은 위쪽 실시간 바로가기와 시장 노트를 봐 주세요.">ⓘ</span>`;
   footer();
   go(location.hash.replace(/^#\/?/, "") || "market");
 }
