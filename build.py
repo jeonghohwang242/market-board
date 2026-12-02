@@ -680,6 +680,31 @@ def mock_data():
 
 
 # ─────────────────────────────────────────────
+def gh_output(k, v):
+    """GitHub Actions 다음 단계에 값 넘기기"""
+    p = os.environ.get("GITHUB_OUTPUT")
+    if p:
+        with open(p, "a", encoding="utf-8") as f:
+            f.write("%s=%s\n" % (k, v))
+
+
+def new_day_missing():
+    """공공데이터포털에 새 거래일 시세가 아직 안 올라왔으면 True (이번 실행은 건너뜀)"""
+    try:
+        items = gov_items(STOCK_URL, {"likeSrtnCd": "005930", "beginBasDt": ymd(now_kst() - timedelta(days=10))})
+        newest = max(str(it.get("basDt")) for it in items)
+        with open(os.path.join(OUT, "latest.json"), encoding="utf-8") as f:
+            prev = json.load(f).get("asOf", "").replace("-", "")
+    except (ApiError, OSError, ValueError, TypeError):
+        return False
+    if newest and newest == prev:
+        log("공공데이터포털에 새 거래일 시세가 아직 없어요 (%s 그대로) → 이번엔 건너뛰고 다음 실행 때 다시 확인해요" % prev)
+        gh_output("skip", "true")
+        return True
+    log("새 거래일 시세 확인: %s → %s" % (prev or "-", newest))
+    return False
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     if MOCK:
@@ -710,6 +735,8 @@ def main():
                 bad.append(name)
         if any(b.startswith("공공데이터포털") for b in bad):
             raise ApiError("공공데이터포털 연결이 안 돼서 멈춰요. 위 ✘ 줄의 이유를 확인해 주세요.")
+        if os.environ.get("SKIP_IF_SAME") == "1" and new_day_missing():
+            return
         log("코스피·코스닥 지수 받는 중")
         kospi, kosdaq = index_history("코스피", 2600), index_history("코스닥", 2600)
         if not kospi:
