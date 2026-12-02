@@ -2,9 +2,12 @@ name: 데이터 갱신
 
 on:
   schedule:
-    - cron: "17 5 * * 1-5"    # 평일 14:17 (한국시간)
-    - cron: "43 9 * * 1-5"    # 평일 18:43 (한국시간)
-  workflow_dispatch:
+    # 공공데이터포털은 전 거래일 시세를 '다음 영업일 오후 1시 이후'에 올려요.
+    # 그래서 평일 13:05 ~ 16:35 (한국시간) 30분마다 확인하고, 새 데이터가 없으면 바로 끝내요.
+    - cron: "5,35 4-7 * * 1-5"
+    # 평일 아침 08:47 (한국시간) — 밤사이 바뀐 미국 VIX·환율을 반영 (월~금 아침 = UTC 일~목 23:47)
+    - cron: "47 23 * * 0-4"
+  workflow_dispatch:          # Actions 탭에서 직접 실행 (항상 새로 계산)
 
 permissions:
   contents: write
@@ -37,20 +40,24 @@ jobs:
           restore-keys: data-cache-
 
       - name: 데이터 수집·계산
+        id: build
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           ECOS_KEY: ${{ secrets.ECOS_KEY }}
           FRED_KEY: ${{ secrets.FRED_KEY }}
+          # 30분 간격 확인 실행에서만 '새 데이터 없으면 건너뛰기'
+          SKIP_IF_SAME: ${{ github.event.schedule == '5,35 4-7 * * 1-5' && '1' || '0' }}
         run: python build.py
 
       - name: 시세 캐시 저장
-        if: always()
+        if: always() && steps.build.outputs.skip != 'true'
         uses: actions/cache/save@v4
         with:
           path: cache
           key: data-cache-${{ github.run_id }}
 
       - name: 결과 파일 저장소에 기록
+        if: steps.build.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -59,8 +66,11 @@ jobs:
           git push
 
       - uses: actions/configure-pages@v5
+        if: steps.build.outputs.skip != 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.build.outputs.skip != 'true'
         with:
           path: docs
       - id: deploy
+        if: steps.build.outputs.skip != 'true'
         uses: actions/deploy-pages@v4
